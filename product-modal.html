@@ -1,0 +1,265 @@
+
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<h2 class="sr-only">CodePet — a retro tamagotchi-style digital pet that evolves as you log git commits and completed tasks</h2>
+<div style="display:flex;flex-direction:column;align-items:center;padding:1.5rem 0;gap:1rem;">
+
+  <div style="background:#c0bca8;border-radius:14px 14px 40px 40px;padding:18px;width:300px;border:3px solid #9c9888;border-bottom:7px solid #9c9888;border-right:5px solid #9c9888;">
+    <div style="text-align:center;font-family:'Press Start 2P',monospace;font-size:8px;color:#6c6858;letter-spacing:3px;margin-bottom:12px;">CODE PET v1.0</div>
+
+    <div style="background:#343028;border-radius:8px;padding:12px;margin-bottom:16px;">
+      <div style="position:relative;background:#9bbc0f;overflow:hidden;border:2px solid #7a9a0c;">
+        <canvas id="pc" width="252" height="184" style="display:block;width:100%;image-rendering:pixelated;image-rendering:crisp-edges;"></canvas>
+        <div style="position:absolute;top:0;left:0;right:0;bottom:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.04) 2px,rgba(0,0,0,0.04) 3px);pointer-events:none;"></div>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:0 10px;margin-bottom:14px;">
+      <button id="btnA" onclick="doCommit()" style="width:56px;height:56px;border-radius:50%;background:#5a4490;border:none;border-bottom:5px solid #38286c;cursor:pointer;font-family:'Press Start 2P',monospace;font-size:6px;color:#c8b8f0;line-height:1.6;">GIT<br>PUSH</button>
+      <div style="text-align:center;font-family:'Press Start 2P',monospace;font-size:8px;color:#6c6858;line-height:2;">
+        <div>LVL</div>
+        <div id="lvl" style="font-size:14px;color:#3c3028;">1</div>
+      </div>
+      <button id="btnB" onclick="doTask()" style="width:56px;height:56px;border-radius:50%;background:#5a4490;border:none;border-bottom:5px solid #38286c;cursor:pointer;font-family:'Press Start 2P',monospace;font-size:6px;color:#c8b8f0;line-height:1.6;">CLOSE<br>TASK</button>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:4px;padding-right:10px;">
+      <div style="width:5px;height:5px;border-radius:50%;background:#a09888;"></div>
+      <div style="width:5px;height:5px;border-radius:50%;background:#a09888;"></div>
+      <div style="width:5px;height:5px;border-radius:50%;background:#a09888;"></div>
+      <div style="width:5px;height:5px;border-radius:50%;background:#a09888;"></div>
+      <div style="width:5px;height:5px;border-radius:50%;background:#a09888;"></div>
+    </div>
+  </div>
+
+  <div id="log" style="width:300px;font-family:'Press Start 2P',monospace;font-size:7px;color:#2a5c08;line-height:2.2;max-height:90px;overflow-y:auto;"></div>
+</div>
+
+<script>
+const G = {
+  xp:0, stage:0, happy:3,
+  msg:'PRESS A BUTTON!',
+  tick:0, parts:[], shk:0,
+};
+const STAGES=[
+  [0,'EGG'],[8,'HATCHLING'],[22,'CHICK'],[50,'DRAGON'],[100,'LEGEND']
+];
+const SN=['egg','hatch','chick','dragon','legend'];
+const C=['#9bbc0f','#0f380f','#306230','#8bac0f','#c8d848'];
+
+const SP={
+  egg:[
+    [0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0],
+    [0,0,0,0,1,2,2,2,2,1,0,0,0,0,0,0],
+    [0,0,0,1,2,2,3,2,2,2,1,0,0,0,0,0],
+    [0,0,1,2,2,2,2,2,2,2,2,1,0,0,0,0],
+    [0,0,1,2,2,2,2,2,2,2,2,1,0,0,0,0],
+    [0,1,2,2,2,2,2,2,2,2,2,2,1,0,0,0],
+    [0,1,2,2,1,1,2,2,2,2,2,2,1,0,0,0],
+    [0,1,2,2,2,1,1,2,2,2,2,2,1,0,0,0],
+    [0,1,2,2,2,2,1,2,2,2,2,2,1,0,0,0],
+    [0,1,2,2,2,2,2,2,2,2,2,2,1,0,0,0],
+    [0,0,1,2,2,2,2,2,2,2,2,1,0,0,0,0],
+    [0,0,1,2,2,2,2,2,2,2,2,1,0,0,0,0],
+    [0,0,0,1,2,2,2,2,2,2,1,0,0,0,0,0],
+    [0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0],
+    [0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  ],
+  hatch:[
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0],
+    [0,0,0,1,2,2,2,2,2,1,0,0,0,0,0,0],
+    [0,0,1,2,2,3,2,2,2,2,1,0,0,0,0,0],
+    [0,0,1,2,1,1,2,2,1,1,1,0,0,0,0,0],
+    [0,0,1,2,1,3,2,2,1,3,1,0,0,0,0,0],
+    [0,0,1,2,1,1,2,2,1,1,1,0,0,0,0,0],
+    [0,0,1,2,2,2,1,1,2,2,1,0,0,0,0,0],
+    [0,0,1,2,2,2,2,2,2,2,1,0,0,0,0,0],
+    [0,0,0,1,2,2,2,2,2,1,0,0,0,0,0,0],
+    [0,0,0,0,1,2,2,2,1,0,0,0,0,0,0,0],
+    [0,0,1,0,0,1,0,1,0,0,1,0,0,0,0,0],
+    [0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  ],
+  chick:[
+    [0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0],
+    [0,0,0,0,1,2,2,2,1,0,0,0,0,0,0,0],
+    [0,0,0,1,2,2,3,2,2,1,0,0,0,0,0,0],
+    [0,0,0,1,2,2,2,2,2,1,0,1,1,0,0,0],
+    [0,0,0,1,2,1,1,2,2,1,1,2,2,1,0,0],
+    [0,0,0,1,2,1,3,2,2,2,2,2,1,0,0,0],
+    [0,0,0,1,2,1,1,2,2,2,2,1,0,0,0,0],
+    [0,0,0,1,2,2,2,2,2,2,2,1,0,0,0,0],
+    [0,0,1,2,2,2,2,2,2,2,2,2,1,0,0,0],
+    [0,0,1,2,2,2,2,2,2,2,2,2,1,0,0,0],
+    [0,0,0,1,2,2,2,2,2,2,2,1,0,0,0,0],
+    [0,0,0,0,1,2,2,2,2,2,1,0,0,0,0,0],
+    [0,0,1,1,0,1,0,0,1,0,1,1,0,0,0,0],
+    [0,0,1,0,0,1,0,0,1,0,0,1,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  ],
+  dragon:[
+    [0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0],
+    [1,2,1,0,0,1,1,1,1,1,0,0,1,2,1,0],
+    [0,1,2,1,0,1,2,2,2,1,0,1,2,1,0,0],
+    [0,0,1,2,1,0,1,1,1,0,1,2,1,0,0,0],
+    [0,0,0,1,2,2,2,3,2,2,2,1,0,0,0,0],
+    [0,0,0,1,2,2,1,1,2,2,2,1,0,0,0,0],
+    [0,0,0,1,2,2,1,3,2,2,2,1,0,0,0,0],
+    [0,0,0,1,2,2,1,1,2,2,2,1,0,0,0,0],
+    [0,0,0,1,2,2,2,2,2,2,2,1,0,0,0,0],
+    [0,1,1,2,2,2,2,2,2,2,2,2,1,0,0,0],
+    [1,2,2,2,2,2,2,2,2,2,2,2,2,1,0,0],
+    [1,2,2,2,2,2,2,2,2,2,2,2,2,1,0,0],
+    [0,1,1,2,2,2,2,2,2,2,2,1,1,0,0,0],
+    [0,0,0,1,2,1,2,2,1,2,1,0,0,0,0,0],
+    [0,0,0,0,1,0,1,1,0,1,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  ],
+  legend:[
+    [4,1,0,0,0,0,0,0,0,0,0,0,0,1,4,0],
+    [4,4,1,0,0,1,1,1,1,1,0,0,1,4,4,0],
+    [0,4,4,1,0,1,4,4,4,1,0,1,4,4,0,0],
+    [0,0,4,2,1,0,1,4,1,0,1,2,4,0,0,0],
+    [0,0,1,2,2,2,2,3,2,2,2,2,1,0,0,0],
+    [0,0,1,2,2,1,1,4,1,2,2,2,1,0,0,0],
+    [0,0,1,2,2,1,4,4,1,2,2,2,1,0,0,0],
+    [0,0,1,2,2,1,1,4,1,2,2,2,1,0,0,0],
+    [0,0,1,2,2,2,2,2,2,2,2,2,1,0,0,0],
+    [4,4,2,2,2,2,2,2,2,2,2,2,4,4,0,0],
+    [4,4,4,2,2,2,2,2,2,2,2,4,4,4,0,0],
+    [4,4,2,2,2,2,2,2,2,2,2,2,4,4,0,0],
+    [0,1,1,2,2,2,2,2,2,2,2,1,1,0,0,0],
+    [0,0,0,1,2,1,2,2,1,2,1,0,0,0,0,0],
+    [0,0,0,0,1,0,1,1,0,1,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  ],
+};
+
+const cv = document.getElementById('pc');
+const cx = cv.getContext('2d');
+cx.imageSmoothingEnabled = false;
+const W=252, H=184, SC=4;
+
+function drawSprite(name, ox, oy, sx=0) {
+  const s = SP[name];
+  for (let r=0;r<16;r++) for (let c=0;c<16;c++) {
+    const v=s[r][c];
+    if (!v) continue;
+    cx.fillStyle=C[v];
+    cx.fillRect(Math.round(ox+c*SC+sx), Math.round(oy+r*SC), SC, SC);
+  }
+}
+
+function drawHeart(x, y, filled) {
+  const d = C[1];
+  const m = C[2];
+  cx.fillStyle = filled ? d : m;
+  [[1,0,2],[0,1,2],[0,2,2],[1,3,2],[2,2,2],[3,1,2],[3,2,2],[4,0,2],[4,1,2],[2,4,1],[3,3,1]].forEach(([px,py,w])=>{
+    cx.fillRect(x+px*2, y+py*2, w*2, 2);
+  });
+  if (filled) {
+    cx.fillStyle = C[3];
+    cx.fillRect(x+2, y+2, 2, 2);
+  }
+}
+
+let msgT = null;
+function setMsg(m, dur=2600) {
+  G.msg = m;
+  if (msgT) clearTimeout(msgT);
+  const idle=['PUSH CODE!','SHIP IT!','>_RUN','CODE MORE!','BUG FREE?'];
+  msgT = setTimeout(()=>{ G.msg=idle[Math.floor(Math.random()*idle.length)]; }, dur);
+}
+
+function spawn(t, c) {
+  G.parts.push({t, c:c||C[1], x:90+Math.random()*40, y:85, life:36});
+}
+
+function updateStage() {
+  for (let i=STAGES.length-1;i>=0;i--) {
+    if (G.xp>=STAGES[i][0]) {
+      if (G.stage!==i) {
+        G.stage=i;
+        setMsg('EVOLVED: '+STAGES[i][1]+'!', 3200);
+        spawn('UP!'); spawn('!'); spawn('*',C[2]);
+        document.getElementById('lvl').textContent = i+1;
+      }
+      break;
+    }
+  }
+}
+
+function gainXP(amt, label) {
+  G.xp += amt;
+  G.happy = Math.min(5, G.happy+1);
+  G.shk = 10;
+  setMsg('+'+amt+' XP! '+label);
+  spawn('+'+amt);
+  updateStage();
+  addLog(label+' \u2192 +'+amt+'XP  (total '+G.xp+')');
+}
+
+function doCommit() { gainXP(3,'GIT PUSH!'); }
+function doTask()   { gainXP(2,'TASK DONE!'); }
+
+function addLog(txt) {
+  const el = document.getElementById('log');
+  const d = document.createElement('div');
+  d.textContent = '> '+txt;
+  el.prepend(d);
+  if (el.children.length>6) el.lastChild.remove();
+}
+
+function render() {
+  G.tick++;
+  const bob = Math.round(Math.sin(G.tick*0.08)*3);
+  const sx = G.shk>0 ? (Math.random()-0.5)*4 : 0;
+  if (G.shk>0) G.shk--;
+
+  cx.fillStyle = C[0];
+  cx.fillRect(0,0,W,H);
+
+  cx.fillStyle = C[1];
+  cx.font = '6px "Press Start 2P"';
+  cx.textAlign = 'center';
+  cx.fillText(G.msg, W/2, 13);
+  cx.textAlign = 'left';
+
+  for (let i=0;i<5;i++) drawHeart(W-54+i*11, 4, i<G.happy);
+
+  const sw = 16*SC, sh = 16*SC;
+  const ox = Math.round((W-sw)/2);
+  const oy = Math.round((H-sh)/2)-8+bob;
+  drawSprite(SN[G.stage], ox, oy, sx);
+
+  const bx=8, by=H-20, bw=W-16, bh=8;
+  const cur=STAGES[G.stage], nxt=G.stage<4?STAGES[G.stage+1][0]:cur[0]+60;
+  const pct=Math.min(1,(G.xp-cur[0])/(nxt-cur[0]));
+  cx.fillStyle=C[2];
+  cx.fillRect(bx,by,bw,bh);
+  cx.fillStyle=G.stage===4?C[4]:C[1];
+  cx.fillRect(bx,by,Math.round(bw*pct),bh);
+  cx.fillStyle=C[1];
+  cx.font='6px "Press Start 2P"';
+  cx.fillText('XP:'+G.xp, bx, by-3);
+  cx.textAlign='right';
+  cx.fillText(cur[1], bx+bw, by-3);
+  cx.textAlign='left';
+
+  G.parts=G.parts.filter(p=>p.life>0);
+  G.parts.forEach(p=>{
+    cx.fillStyle=p.c;
+    cx.font='7px "Press Start 2P"';
+    cx.fillText(p.t, p.x, p.y);
+    p.y-=1.2; p.life--;
+  });
+
+  requestAnimationFrame(render);
+}
+
+document.fonts.ready.then(()=>{ render(); });
+</script>
